@@ -162,6 +162,33 @@
 
 ## 变更日志
 
+### 2026-12-07：马卡龙主题去掉 h1 小太阳
+- 用户反馈 macarons 主题 h1 的 ☀️ 图标压住标题文字（截图证实）。
+- 🔴 双源陷阱：`backend/static/css/themes/macarons.css` 只是 `--wy-*` 令牌调色板，
+  完整主题在 `frontend/themes.json` → 改后者。
+- 删掉 `#wenyan h1::before { content: "☀️"; ... }` 整条规则（原本 `translateX(-150%)`
+  把太阳偏左压字）；注释同步改「顶部彩条」，波浪线 `h1::after` 保留。
+- 真实浏览器复检：预览 `h1::before` content=`none`，导出 HTML 太阳 0 次、
+  `pseudo-after` 波浪线装饰保留。
+- 顺手清掉该主题 CSS 串里两处行尾空格（与去太阳同处一行，避免 diff 噪音）。
+  ⚠️ 该文件基线是 CRLF，`git diff --check` 会误报 trailing whitespace，非本次引入。
+
+### 2026-12-07：长代码块滚动框（开关按钮 + 自动转换）
+- 需求来源：绿联社区「提示语 01」那种长文本上下滚动框。参考文实测=原生 CSS
+  `<section style="max-height:300px;overflow-y:auto">` + 多个 `<pre>`，不是 GIF/JS/SMIL。
+  公众号端要靠壹伴等插件的「编辑源代码」手动注入；普通粘贴会被过滤。
+- `frontend/index.html` 新增 `applyCodeScrollBox()`（渲染阶段，`enhanceWechatHtml` 之后）：
+  代码块行数 **> N** 时套一层 `<section class="code-scroll">`，预览即滚动。
+  🔴 高度写 **`max-height:calc(N * 26px)`** 而非 `300px`：`sanitizeKeptStyle` 会按
+  §1.4/§1.5 剔除固定长度（`isFixedLen` 正则），`calc` 不匹配 → 原样带到公众号
+  （真实浏览器导出复检：`calc(8 * 26px)` / `overflow-y:auto` 完整保留，`check_wechat_spec.py` 零 error）。
+- 工具栏新增「长代码滚动框」开关（checkbox + 行数输入，2–40，默认 8）：
+  `state.codeScroll` / `state.codeScrollLines`，改动即重渲染并持久化到 localStorage。
+- 边界：只套**代码**块（纯文本提示语若不是代码块不会被套，需用 fenced code）；
+  `wxNative` 的原生代码块结构在 `code-scroll` 内层，横滑(内层)+竖滚(外层)共存。
+  绿联 BBCode / 绿联 MD 走纯文本路径，不受影响（真实浏览器回归通过）。
+- ⚠️ 未提交，等用户确认（按下方提交约定）。
+
 ### 2026-12-01：绿联社区图片预传（上传链路已实测跑通，待提交）
 - 目标：论坛开了 `downremoteimg`，外链 `[img]` 被抓成附件却不换标签 → 正文丢图。
   先调论坛上传接口拿 `aid`，BBCode 改输出 `[attachimg]aid[/attachimg]`。

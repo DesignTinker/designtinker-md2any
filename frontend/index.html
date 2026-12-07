@@ -332,6 +332,14 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
       微信原生样式
     </button>
 
+    <label class="btn" title="长代码块滚动框：超过 N 行的代码块自动变成可上下滚动的框，默认 8 行。点开关切换，改数字调整行数">
+      <input type="checkbox" id="codeScrollBtn" style="width:auto;margin:0 4px 0 0;vertical-align:middle;" />
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;vertical-align:middle;"><path d="M3 5h18v14H3V5zm2 2v10h14V7H5zm2 3h10v2H7v-2zm0 4h7v2H7v-2z"/></svg>
+      <span style="vertical-align:middle;">长代码滚动框</span>
+      <input type="number" id="codeScrollLines" min="2" max="40" value="8" title="显示行数（2–40）"
+        style="width:44px;margin-left:5px;padding:1px 3px;vertical-align:middle;" />
+    </label>
+
     <button id="togglePanel" class="btn" title="元素风格混搭面板">
       <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
       元素混搭
@@ -435,6 +443,8 @@ const state = {
   mode: 'whole',   // 'whole' or 'mix'
   imgSlot: false,  // 图片占位符：把非微信图床的图换成占位框
   wxNative: true,  // 微信原生样式：代码块=行号+横滑，表格=横滑容器（默认开）
+  codeScroll: true,        // 长代码块滚动框：超过 N 行的代码块套限高可滚动容器（默认开）
+  codeScrollLines: 8,      // 滚动框显示行数（可被工具栏数字输入覆盖，2–40）
 };
 
 // ========== DATA (injected by build) ==========
@@ -765,6 +775,36 @@ function enhanceWechatHtml(html) {
   return root.innerHTML;
 }
 
+// ========== 长代码块滚动框（2026-12-07）==========
+// 参考绿联社区「提示语 01」那类长文本：md 里超过 N 行的代码块，渲染时自动套一个
+// 限高、可上下滚动的 <section>，预览即生效，复制到公众号后同样能滚。
+// 🔴 高度必须写 calc(N * 26px) 而不是 300px：sanitizeKeptStyle 会按 §1.4/§1.5
+//    剔除固定长度（isFixedLen 正则），calc 不匹配 → 原样带到公众号（实测）。
+//    26px 对齐微信原生代码块行高；N 默认 8，工具栏可改（2–40）。
+function applyCodeScrollBox(html) {
+  if (!state.codeScroll) return html;
+  const N = Math.max(2, Math.min(40, parseInt(state.codeScrollLines, 10) || 8));
+  const doc = new DOMParser().parseFromString(
+    '<div id="__wb_csroot">' + html + '</div>', 'text/html');
+  const root = doc.getElementById('__wb_csroot');
+  if (!root) return html;
+  root.querySelectorAll('pre').forEach(pre => {
+    // 幂等：已经套过的不重复（避免二次渲染叠加多层框）
+    if (pre.parentElement && pre.parentElement.classList.contains('code-scroll')) return;
+    const code = pre.querySelector('code');
+    const text = (code || pre).textContent.replace(/\n$/, '');
+    const lineCount = text.split('\n').length;
+    if (lineCount <= N) return;
+    const box = doc.createElement('section');
+    box.className = 'code-scroll';
+    box.setAttribute('style', 'max-height:calc(' + N + ' * 26px);overflow-y:auto;' +
+      '-webkit-overflow-scrolling:touch;');
+    pre.parentNode.insertBefore(box, pre);
+    box.appendChild(pre);
+  });
+  return root.innerHTML;
+}
+
 // ── 出口清洗（2026-11-02，借鉴 pafa/WeDraft 的 sanitizeWechatHtml，MIT）──────
 // 此前导出只过滤「属性」（copyProps 白名单），**完全不过滤标签** ——
 // 用户 Markdown 里贴进来的 <script>/<iframe>/on* 事件属性会原样进剪贴板。
@@ -844,6 +884,9 @@ function renderMarkdown() {
 
   // 语义增强：表格容器 / 图注 / 说明段 / 章节编号 / 参考来源
   htmlContent = enhanceWechatHtml(htmlContent);
+
+  // 长代码块滚动框（2026-12-07）：超过 N 行的代码块套限高可上下滚动的容器
+  htmlContent = applyCodeScrollBox(htmlContent);
 
   preview.innerHTML = htmlContent;
 
@@ -2655,6 +2698,16 @@ function syncWxNativeBtn() {
   if (btn) btn.classList.toggle('active', !!state.wxNative);
 }
 
+function syncCodeScrollBtn() {
+  const cb = document.getElementById('codeScrollBtn');
+  const num = document.getElementById('codeScrollLines');
+  if (cb) cb.checked = !!state.codeScroll;
+  if (num) {
+    num.value = state.codeScrollLines;
+    num.disabled = !state.codeScroll;
+  }
+}
+
 function saveState() {
   try {
     localStorage.setItem('wenyan-editor-state', JSON.stringify({
@@ -2663,6 +2716,8 @@ function saveState() {
       mode: state.mode,
       imgSlot: state.imgSlot,
       wxNative: state.wxNative,
+      codeScroll: state.codeScroll,
+      codeScrollLines: state.codeScrollLines,
     }));
   } catch(e) {}
 }
@@ -2693,6 +2748,13 @@ function loadState() {
         state.wxNative = saved.wxNative;
         syncWxNativeBtn();
       }
+      if (typeof saved.codeScroll === 'boolean') {
+        state.codeScroll = saved.codeScroll;
+      }
+      if (typeof saved.codeScrollLines === 'number') {
+        state.codeScrollLines = Math.max(2, Math.min(40, saved.codeScrollLines));
+      }
+      syncCodeScrollBtn();
       applyTheme(state.currentTheme);
       if (state.mode === 'mix' && Object.keys(state.dimensions).length) {
         applyMixedTheme();
@@ -2701,6 +2763,7 @@ function loadState() {
   } catch(e) {}
   // 无 saved 记录时也要按默认值（wxNative=true）点亮按钮
   syncWxNativeBtn();
+  syncCodeScrollBtn();
 }
 
 // ========== LOCAL MD IMPORT (2026-11-18) ==========
@@ -2843,6 +2906,21 @@ function setupEvents() {
     state.wxNative = !state.wxNative;
     syncWxNativeBtn();
     saveState();
+  });
+
+  // 长代码块滚动框：开关 + 行数（改动即重渲染预览）
+  document.getElementById('codeScrollBtn').addEventListener('change', (e) => {
+    state.codeScroll = !!e.target.checked;
+    syncCodeScrollBtn();
+    saveState();
+    renderMarkdown();
+  });
+  document.getElementById('codeScrollLines').addEventListener('change', (e) => {
+    const n = parseInt(e.target.value, 10);
+    state.codeScrollLines = (isNaN(n) || n < 2 || n > 40) ? 8 : n;
+    syncCodeScrollBtn();
+    saveState();
+    renderMarkdown();
   });
 
   // 本地 md 导入（按钮 + 拖拽）
