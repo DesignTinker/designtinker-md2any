@@ -26,9 +26,9 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 /* ========== LAYOUT ========== */
 .app { display: flex; flex-direction: column; height: 100vh; }
 .header {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
   padding: 8px 16px; background: var(--ui-panel-bg); border-bottom: 1px solid var(--ui-border);
-  box-shadow: var(--ui-shadow); z-index: 10; flex-shrink: 0; height: 52px;
+  box-shadow: var(--ui-shadow); z-index: 10; flex-shrink: 0; min-height: 52px;
 }
 .header .logo { font-weight: 700; font-size: 18px; color: var(--ui-accent); white-space: nowrap; }
 .header .spacer { flex: 1; }
@@ -310,6 +310,12 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
   <!-- Header -->
   <div class="header">
     <div class="logo">✦ DesignGeek Editor</div>
+
+    <button id="copyBtn" class="btn btn-primary" title="复制 HTML 到剪贴板（公众号 / 什么值得买 / 知乎通用）">
+      <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+      复制 HTML
+    </button>
+
     <div class="spacer"></div>
 
     <button id="importBtn" class="btn" title="导入本地 Markdown 文件（也可直接拖到左侧编辑区）">
@@ -357,11 +363,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
     <button id="ugreenUploadBtn" class="btn" title="把文中图片预传到绿联社区，复制 BBCode 时改用 [attachimg] 附件标签；Alt+点击清除映射">
       <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM12 3l-5 5h3v6h4V8h3l-5-5z"/></svg>
       <span id="ugreenUploadLabel">预传绿联图片</span>
-    </button>
-
-    <button id="copyBtn" class="btn btn-primary" title="复制 HTML 到剪贴板">
-      <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-      复制 HTML
     </button>
   </div>
 
