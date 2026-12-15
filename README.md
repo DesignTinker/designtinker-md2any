@@ -72,12 +72,11 @@ docker compose up -d --build
 
 镜像：`ghcr.io/designtinker/designtinker-md2any:latest`
 
-> 容器是**薄镜像**：只打包 `backend/` + `frontend/`，主题与数据靠卷挂载，
-> 改主题 CSS **不需要重建镜像**。容器相关文件只有 `Dockerfile` + `docker-compose.yml`。
+> 容器是**薄镜像**：`frontend/`、`backend/` 通过只读目录挂载，`wenyan-data/` 持久化运行数据。容器主动访问外部网站（例如绿联社区上传接口）不要求 NAS 有公网 IP；若要从外网访问编辑器，则需要另行配置远程访问方式。
 
 ## 🎨 自定义主题
 
-编辑 `wenyan-data/custom_themes.json` 添加自定义主题配置。绿联社区图片预传凭据保存在 `wenyan-data/ugreen.env`（容器内 `/app/data/ugreen.env`），只在 NAS 本地维护，**不要提交到 GitHub，也不要把 Cookie 发到聊天里**。
+编辑 `wenyan-data/custom_themes.json` 添加自定义主题配置。绿联社区图片预传凭据保存在 `wenyan-data/ugreen.env`（容器内 `/app/data/ugreen.env`），只在 NAS 本地维护，**不要提交到 GitHub，也不要把 Cookie 发到聊天里**。绿联社区图片预传凭据保存在 `wenyan-data/ugreen.env`（容器内 `/app/data/ugreen.env`），只在 NAS 本地维护，**不要提交到 GitHub，也不要把 Cookie 发到聊天里**。
 
 ## 🔧 开发指南
 
