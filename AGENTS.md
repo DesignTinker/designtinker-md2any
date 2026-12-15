@@ -105,8 +105,9 @@
 
 ### 容器（薄镜像）
 
-- 镜像名 **写死在 workflow 里**（`IMAGE_NAME: liumeixin/designgeek-md2wechat`），
-  不用 `${{ github.repository }}` —— 这样仓库改名后镜像名保持稳定，下游无需跟着改。
+- 镜像名 **写死在 workflow 里**（`IMAGE_NAME: designtinker/designtinker-md2any`，GHCR 要求全小写），
+  不用 `${{ github.repository }}` —— 品牌改名（12-15）时是显式同步改这里 + `docker-compose.yml`，
+  日常改动不会让镜像名随仓库漂移，下游 compose 稳定。
 - 镜像只打包 `backend/` + `frontend/`；`frontend/`、`backend/` 以**只读卷**挂载，
   `wenyan-data/` 为读写卷。**改主题 CSS 不需要重建镜像。**
 - 🔴 `scripts/` **刻意不打进镜像也不挂载** —— `backend/app.py` 里 playwright 路径
@@ -194,7 +195,8 @@
   先调论坛上传接口拿 `aid`，BBCode 改输出 `[attachimg]aid[/attachimg]`。
 - 🔴 **凭据落点（容器版）**：`/volume1/docker/designgeek-md2wechat/wenyan-data/ugreen.env`
   → 容器内 `/app/data/ugreen.env`，权限 `0600`。该目录是 NAS 上 compose 项目的可写卷，
-  **不在 git 仓库内**（仓库是 `/volume1/docker/ai/repos/designgeek-md2wechat`），
+  **不在 git 仓库内**（仓库克隆目录名仍是历史值 `/volume1/docker/ai/repos/designgeek-md2wechat`，
+  仓库名 12-15 已改为 `Agent/designtinker-md2any`，目录名不影响 git 操作），
   也不进镜像；不经过 CodeBuddy，编辑器后端自己读。`.gitignore` 补 `wenyan-data/` 作防御。
   键：`UGREEN_COOKIE` / `UGREEN_FID` / `UGREEN_UA` / `UGREEN_UPLOAD_URL` / `UGREEN_UPLOAD_FIELDS`。
   改值即时生效（每次请求重读文件），无需重启容器。
@@ -257,10 +259,10 @@
   发帖页需登录，未做真实站点粘贴实测 —— 用户用一次即可确认。
 - ⚠️ 未提交，等用户确认（按下方提交约定）。
 
-### 2026-10-12（傍晚）：合并为单仓库 `designgeek-md2wechat`
+### 2026-10-12（傍晚）：合并为单仓库 `designtinker-md2any`
 
 - 仓库由 `wenyan-editor-win` + `wenyan-editor-docker` 合并为单仓库
-  **`designgeek-md2wechat`**，镜像名同步为 `ghcr.io/liumeixin/designgeek-md2wechat`。
+  **`designtinker-md2any`**，镜像名同步为 `ghcr.io/designtinker/designtinker-md2any`。
 - 删除 win 侧的 WSL 遗留 `Dockerfile` / `docker-compose.yml`，改用薄容器版。
 - `backend/app.py`：playwright 路径改自动探测（桌面端/容器共用一份）。
 - 新增 `.dockerignore`；`.gitignore` 补 `.venv/`。

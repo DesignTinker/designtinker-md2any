@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title 取消 DesignGeek Editor 开机自启
+title 取消 DesignTinker Editor 开机自启
 
 echo ========================================
-echo   取消 DesignGeek Editor 开机自启
+echo   取消 DesignTinker Editor 开机自启
 echo ========================================
 echo.
 

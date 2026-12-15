@@ -7,9 +7,9 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # 写死镜像名（不用 ${{ github.repository }}）—— 这样仓库改名 / 合并后
-  # 镜像名保持稳定，下游（NAS 的 docker-compose）无需跟着改。
-  IMAGE_NAME: liumeixin/designgeek-md2wechat
+  # 写死镜像名（不用 ${{ github.repository }}）—— 日常改动不会随仓库漂移；
+  # 品牌改名时显式同步改这里 + NAS 的 docker-compose.yml（GHCR 包名必须全小写）。
+  IMAGE_NAME: designtinker/designtinker-md2any
 
 jobs:
   build-and-push:

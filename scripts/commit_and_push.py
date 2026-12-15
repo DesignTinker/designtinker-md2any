@@ -14,10 +14,10 @@ commit_and_push.py —— 提交本仓库改动，推送到 Gitea，并镜像到
     python scripts/commit_and_push.py -m "说明" --no-github   # 推 Gitea，跳过 GitHub
 
 为什么有两个远端（2026-10-12 起）：
-  * `origin` = Gitea `Agent/designgeek-md2wechat` —— **权威源**，octop(NAS) 从这里拉。
-  * `github` = GitHub `liumeixin/designgeek-md2wechat`（public）—— **镜像**，
+  * `origin` = Gitea `Agent/designtinker-md2any` —— **权威源**，octop(NAS) 从这里拉。
+  * `github` = GitHub `DesignTinker/designtinker-md2any`（public）—— **镜像**，
     push 到它的 `main` 会触发 `.github/workflows/docker-publish.yml`，
-    构建并发布 `ghcr.io/liumeixin/designgeek-md2wechat:latest`。
+    构建并发布 `ghcr.io/designtinker/designtinker-md2any:latest`。
   ⚠️ 不推 GitHub ⇒ 镜像不会重建（2026-10-12 之前就断在这儿：镜像停在 2026-05-31）。
 
 设计要点：
@@ -54,12 +54,12 @@ CHANNEL_BASES = (
     "https://dx4700-gitea.tocmcc.cn",   # 主：DDNSTO
     "https://dx4700-gitea.iepose.cn",   # 备：节点小宝（2 Mbps / 1014 MB 每月）
 )
-DEFAULT_REPO_PATH = "/Agent/designgeek-md2wechat.git"
+DEFAULT_REPO_PATH = "/Agent/designtinker-md2any.git"
 BRANCH = "main"
 
 # GitHub 镜像 remote（触发 Actions 构建 ghcr.io 镜像）
 GITHUB_REMOTE = "github"
-GITHUB_OWNER_FALLBACK = "liumeixin"
+GITHUB_OWNER_FALLBACK = "DesignTinker"
 
 PROXY_KEYS = ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY",
               "all_proxy", "ALL_PROXY")
@@ -168,7 +168,7 @@ def _api(method, path, tok, body=None, timeout=45):
         "Authorization": "Bearer %s" % tok,
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json",
-        "User-Agent": "designgeek-md2wechat-push",
+        "User-Agent": "designtinker-md2any-push",
         "X-GitHub-Api-Version": "2022-11-28",
     })
     # 显式清空代理：Bash 工具注入的 http_proxy 会让请求打到本地假代理上

@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title 安装 DesignGeek Editor 开机自启
+title 安装 DesignTinker Editor 开机自启
 
 echo ========================================
-echo   安装 DesignGeek Editor 开机自启
+echo   安装 DesignTinker Editor 开机自启
 echo ========================================
 echo.
 

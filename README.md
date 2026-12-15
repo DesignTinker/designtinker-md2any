@@ -1,6 +1,6 @@
-# DesignGeek Editor · md2wechat
+# DesignTinker Editor · md2wechat
 
-微信公众号 Markdown 排版工具（品牌：**设计虱 DesignGeek**），支持 59 个主题 × 18 个维度的 CSS 混搭。
+微信公众号 Markdown 排版工具（品牌：**设计虱 DesignTinker**），支持 59 个主题 × 18 个维度的 CSS 混搭。
 **同一份源码同时提供「Windows 桌面端」和「Docker 容器」两种运行方式。**
 
 > 📐 **排版规范**：[微信公众平台编辑器插件开发规范](https://developers.weixin.qq.com/doc/service/guide/product/plugin_spec.html)
@@ -70,7 +70,7 @@ docker compose up -d --build
 
 访问 <http://localhost:18888>（容器内监听 8080，映射到宿主 18888）。
 
-镜像：`ghcr.io/liumeixin/designgeek-md2wechat:latest`
+镜像：`ghcr.io/designtinker/designtinker-md2any:latest`
 
 > 容器是**薄镜像**：只打包 `backend/` + `frontend/`，主题与数据靠卷挂载，
 > 改主题 CSS **不需要重建镜像**。容器相关文件只有 `Dockerfile` + `docker-compose.yml`。

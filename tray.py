@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-DesignGeek Editor — Windows 托盘程序
+DesignTinker Editor — Windows 托盘程序
 ========================================
 启动 Flask 后台服务 + 系统托盘图标
 """
@@ -96,7 +96,7 @@ def update_menu(icon):
     autostart_text = "✓ 已设置开机自启" if autostart_enabled else "设置开机自启"
     
     menu = pystray.Menu(
-        pystray.MenuItem('打开 DesignGeek Editor', on_open_browser, default=True),
+        pystray.MenuItem('打开 DesignTinker Editor', on_open_browser, default=True),
         pystray.MenuItem(autostart_text, on_toggle_autostart),
         pystray.MenuItem('退出', on_exit)
     )
@@ -146,7 +146,7 @@ def main():
     autostart_text = "✓ 已设置开机自启" if autostart_enabled else "设置开机自启"
     
     menu = pystray.Menu(
-        pystray.MenuItem('打开 DesignGeek Editor', on_open_browser, default=True),
+        pystray.MenuItem('打开 DesignTinker Editor', on_open_browser, default=True),
         pystray.MenuItem(autostart_text, on_toggle_autostart),
         pystray.MenuItem('退出', on_exit)
     )
@@ -154,7 +154,7 @@ def main():
     tray_icon = pystray.Icon(
         "wenyan-editor",
         icon_image,
-        "DesignGeek Editor",
+        "DesignTinker Editor",
         menu
     )
     

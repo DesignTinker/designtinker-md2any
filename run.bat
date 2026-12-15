@@ -1,9 +1,9 @@
 @echo off
 chcp 65001
-title DesignGeek Editor
+title DesignTinker Editor
 
 echo ========================================
-echo   DesignGeek Editor
+echo   DesignTinker Editor
 echo ========================================
 echo.
 

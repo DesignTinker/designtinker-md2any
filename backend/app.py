@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-DesignGeek Editor — Flask Web 应用
+DesignTinker Editor — Flask Web 应用
 ==================================
 支持一键换肤 + 单元素混搭
 
@@ -513,7 +513,7 @@ def main():
 
     print(f"""
 ╔══════════════════════════════════════════════════╗
-║  DesignGeek Editor                               ║
+║  DesignTinker Editor                               ║
 ║  访问地址: http://localhost:{port:<20} ║
 ╚══════════════════════════════════════════════════╝
 """)

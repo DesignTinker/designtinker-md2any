@@ -1,8 +1,8 @@
 services:
   wenyan-editor:
-    image: ghcr.io/liumeixin/designgeek-md2wechat:latest
+    image: ghcr.io/designtinker/designtinker-md2any:latest
     build: .
-    container_name: designgeek-md2wechat
+    container_name: designtinker-md2any
     restart: unless-stopped
     ports:
       - "18888:8080"
