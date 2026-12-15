@@ -359,6 +359,22 @@ def _ugreen_multipart(fields, file_name, file_bytes, content_type):
     return b''.join(chunks), 'multipart/form-data; boundary=' + boundary
 
 
+def _ugreen_extract_aid(raw):
+    """只接受明确的纯数字响应或 JSON aid 字段，不从错误页面猜测附件 ID。"""
+    text = raw.decode('utf-8', 'replace').strip() if isinstance(raw, bytes) else str(raw).strip()
+    if re.fullmatch(r'[1-9]\d{0,19}', text):
+        return text
+    try:
+        payload = json.loads(text)
+    except (ValueError, TypeError):
+        return ''
+    if not isinstance(payload, dict):
+        return ''
+    candidate = payload.get('aid') or payload.get('attachid')
+    value = str(candidate) if candidate is not None else ''
+    return value if re.fullmatch(r'[1-9]\d{0,19}', value) else ''
+
+
 @app.route('/api/ugreen/upload', methods=['POST'])
 def ugreen_upload():
     """把一张外链图传到论坛附件，返回 aid 和 [attachimg] 标签。"""
@@ -447,17 +463,7 @@ def ugreen_upload():
     except Exception as e:
         return jsonify({'success': False, 'error': '上传请求失败（' + type(e).__name__ + '）'}), 502
 
-    text = raw.decode('utf-8', 'replace').strip()
-    aid = text if re.fullmatch(r'[1-9]\d{0,19}', text) else ''
-    if not aid:
-        try:
-            payload = json.loads(text)
-            if isinstance(payload, dict):
-                candidate = payload.get('aid') or payload.get('attachid')
-                if candidate is not None and re.fullmatch(r'[1-9]\d{0,19}', str(candidate)):
-                    aid = str(candidate)
-        except (ValueError, TypeError):
-            pass
+    aid = _ugreen_extract_aid(raw)
     if not aid:
         # 不再从任意响应文本中抓取数字，避免把错误页中的数字误判成附件 ID。
         # 不回显响应正文：可能夹带会话信息。
