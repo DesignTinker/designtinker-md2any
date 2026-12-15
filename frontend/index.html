@@ -215,24 +215,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
   font-size: 16px;
 }
 
-/* 图片占位框（2026-11-12，借鉴 zhaotab 找Tab 的思路）——
-   公众号正文不保留外链图片，粘贴过去要么裂图要么被丢掉。
-   所以非微信图床的图片在这里换成占位框，提示「到公众号里手动插图」。
-   主题可以覆盖 .img-slot 的配色（35 套 zt-* 主题各自带一份）。 */
-#wenyan .img-slot {
-  display: block;
-  margin: 1.4em 0;
-  padding: 22px 12px;
-  border: 1px dashed #c8c8c8;
-  border-radius: 6px;
-  background: #fafafa;
-  color: #999;
-  font-size: 13px;
-  line-height: 1.6;
-  text-align: center;
-  word-break: break-word;
-}
-
 /* 图片方向样式：实时检测后应用 */
 #wenyan img.landscape {
   width: 100% !important;
