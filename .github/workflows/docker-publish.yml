@@ -3,16 +3,78 @@ name: Build and Push Docker Image
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
-  # 写死镜像名（不用 ${{ github.repository }}）—— 日常改动不会随仓库漂移；
-  # 品牌改名时显式同步改这里 + NAS 的 docker-compose.yml（GHCR 包名必须全小写）。
   IMAGE_NAME: designtinker/designtinker-md2any
 
 jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install test dependency
+        run: python -m pip install --upgrade pip flask
+
+      - name: Check Python syntax and UGREEN parser regressions
+        run: |
+          python -m py_compile backend/app.py frontend/build.py scripts/check_wechat_spec.py
+          python -m unittest discover -s tests -v
+
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs = dict(attrs)
+                      if "src" not in attrs:
+                          self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.scripts.append("".join(self.current))
+                      self.current = None
+
+          parser = InlineScripts()
+          parser.feed(Path("frontend/index.html").read_text(encoding="utf-8"))
+          if not parser.scripts:
+              raise SystemExit("No inline JavaScript found")
+          for index, script in enumerate(parser.scripts):
+              Path(f"/tmp/editor-inline-{index}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(parser.scripts)} inline script block(s)")
+          PY
+          for file in /tmp/editor-inline-*.js; do node --check "$file"; done
+
   build-and-push:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
