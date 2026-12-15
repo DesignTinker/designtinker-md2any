@@ -1,6 +1,6 @@
 # DesignTinker Editor · md2wechat
 
-微信公众号 Markdown 排版工具（品牌：**设计虱 DesignTinker**），支持 59 个主题 × 18 个维度的 CSS 混搭。
+微信公众号 Markdown 排版工具（品牌：**设计虱 DesignTinker**），提供 59 套完整主题，选择整体主题即可。
 **同一份源码同时提供「Windows 桌面端」和「Docker 容器」两种运行方式。**
 
 > 📐 **排版规范**：[微信公众平台编辑器插件开发规范](https://developers.weixin.qq.com/doc/service/guide/product/plugin_spec.html)
@@ -10,9 +10,7 @@
 ## ✨ 功能特色
 
 - **59 个主题**：涵盖文艺、科技、商务等多种风格（含移植自 zhaotab 的 35 套 `zt-*`）
-- **18 维度混搭**：字体、颜色、间距、边框等维度自由组合
 - **微信原生样式**（默认开）：代码块自动换成带行号、可左右滑动的公众号原生结构；宽表格加横向滚动，手机上拖得动。配色仍跟随所选主题，工具栏按钮可一键切回主题原样
-- **图片占位符**：外链图自动换成占位框，粘贴后手动插图
 - **手机预览模式**：实时模拟手机端阅读效果
 - **XHS 小红书分页**：支持小红书风格的内容分页展示
 - **绿联社区一键复制**：两个按钮——「绿联 BBCode」把主题样式转成 Discuz BBCode（保留颜色/字号/对齐/表格），「绿联 MD」复制原始 Markdown 源码；分别粘到绿联社区发帖的 BBCode / Markdown 模式，格式不再跑版
@@ -88,7 +86,7 @@ cd frontend
 python build.py           # 从 CSS 源文件更新 themes.json / dimensions.json / manifest.json
 ```
 
-> ⚠️ **主题「双源」陷阱**：`build.py` 只保留「比 CSS 文件更长」的 themes.json 条目。
+> ⚠️ **主题「双源」规则**：`build.py` 使用明确的真源名单合并主题，不再用文件长度猜测。
 > 15 个主题的真源是 `frontend/themes.json`，另 4 个（dark-green / notebook-blue /
 > notebook-purple / ugreen）的真源是 `backend/static/css/themes/*.css`。
 > 改配色前先确认，否则会被 `build.py` 冲掉。详见 `AGENTS.md`。
