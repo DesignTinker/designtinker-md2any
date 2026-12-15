@@ -88,8 +88,7 @@ python build.py           # 从 CSS 源文件更新 themes.json / dimensions.jso
 ```
 
 > ⚠️ **主题「双源」规则**：`build.py` 使用明确的真源名单合并主题，不再用文件长度猜测。
-> 15 个主题的真源是 `frontend/themes.json`，另 4 个（dark-green / notebook-blue /
-> notebook-purple / ugreen）的真源是 `backend/static/css/themes/*.css`。
+> 15 个主题的真源是 `frontend/themes.json`；dark-green / notebook-blue / notebook-purple / ugreen，以及 `wedraft-*` / `zt-*` 主题以 `backend/static/css/themes/*.css` 为真源。
 > 改配色前先确认，否则会被 `build.py` 冲掉。详见 `AGENTS.md`。
 
 ### 提交约定
