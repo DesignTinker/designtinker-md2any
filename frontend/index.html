@@ -328,11 +328,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
       <option value="">选择主题...</option>
     </select>
 
-    <button id="imgSlotBtn" class="btn" title="把非微信图床的图片换成占位框（公众号不保留外链图，粘贴后需手动插图）">
-      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-5.04-6.71l-2.75 3.58-1.96-2.36L6.5 17h11l-3.54-4.71z"/></svg>
-      图片占位符
-    </button>
-
     <button id="wxNativeBtn" class="btn" title="微信原生样式：代码块换成带行号、可左右滑动的原生结构；表格加横向滚动。关闭则保留主题原样">
       <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3h2V5h3V3zm11 0h-3v2h3v3h2V5a2 2 0 0 0-2-2zM5 16H3v3a2 2 0 0 0 2 2h3v-2H5v-3zm16 0h-2v3h-3v2h3a2 2 0 0 0 2-2v-3zM9 8h2v8H9V8zm4 0h2v8h-2V8z"/></svg>
       微信原生样式
@@ -346,9 +341,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
         style="width:44px;margin-left:5px;padding:1px 3px;vertical-align:middle;" />
     </label>
 
-    <button id="togglePanel" class="btn" title="元素风格混搭面板">
-      <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
-      元素混搭
     </button>
 
     <button id="ugreenBbBtn" class="btn" title="复制绿联社区 BBCode：保留颜色/字号/对齐/表格等主题样式，粘到绿联发帖的 BBCode 模式">
@@ -416,10 +408,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
       </div>
     </div>
 
-    <!-- Right Panel: Dimension Switcher -->
-    <div id="rightPanel" class="right-panel">
-      <div id="dimPanelContent"></div>
-    </div>
   </div>
 </div>
 
@@ -440,9 +428,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Sego
 // ========== STATE ==========
 const state = {
   currentTheme: 'default',
-  dimensions: {},  // { dimKey: themeName } — only set when overridden
-  mode: 'whole',   // 'whole' or 'mix'
-  imgSlot: false,  // 图片占位符：把非微信图床的图换成占位框
   wxNative: true,  // 微信原生样式：代码块=行号+横滑，表格=横滑容器（默认开）
   codeScroll: true,        // 长代码块滚动框：超过 N 行的代码块套限高可滚动容器（默认开）
   codeScrollLines: 8,      // 滚动框显示行数（可被工具栏数字输入覆盖，2–40）
@@ -450,19 +435,16 @@ const state = {
 
 // ========== DATA (injected by build) ==========
 let THEMES = {};
-let DIM_CSS = {};
 let MANIFEST = null;
 
 // ========== INIT ==========
 async function init() {
   // Load data
-  const [themesResp, dimsResp, manifestResp] = await Promise.all([
+  const [themesResp, manifestResp] = await Promise.all([
     fetch('themes.json'),
-    fetch('dimensions.json'),
     fetch('manifest.json'),
   ]);
   THEMES = await themesResp.json();
-  DIM_CSS = await dimsResp.json();
   MANIFEST = await manifestResp.json();
 
   // Populate theme select
@@ -474,9 +456,6 @@ async function init() {
     select.appendChild(opt);
   });
   select.value = 'default';
-
-  // Populate dimension panel
-  buildDimPanel();
 
   // Apply initial theme
   applyTheme('default');
@@ -506,142 +485,17 @@ function applyTheme(themeName) {
     document.head.appendChild(themeStyleEl);
   }
 
-  // In whole mode: apply full theme CSS
-  if (state.mode === 'whole' && THEMES[themeName]) {
-    themeStyleEl.textContent = THEMES[themeName];
-  } else if (state.mode === 'mix') {
-    applyMixedTheme();
-  }
+  // 只使用完整主题，不再启用元素级混搭。
+  themeStyleEl.textContent = THEMES[themeName] || THEMES['default'] || '';
 
   // Update XHS preview if active
   if (xhsMode) generateXhsPages();
 }
 
-function applyMixedTheme() {
-  let css = '';
-
-  // Start with base theme (default) as fallback for un-overridden dimensions
-  const baseCss = THEMES['default'] || '';
-
-  // Parse base CSS into dimension blocks
-  const baseByDim = {};
-  for (const [dimKey, themeMap] of Object.entries(DIM_CSS)) {
-    baseByDim[dimKey] = themeMap['default'] || '';
-  }
-
-  // For each dimension, use the override if set, otherwise use default
-  for (const dim of MANIFEST.dimensions) {
-    const overrideTheme = state.dimensions[dim.id];
-    const sourceTheme = overrideTheme || 'default';
-    const dimCss = DIM_CSS[dim.id]?.[sourceTheme] || baseByDim[dim.id] || '';
-    css += dimCss + '\n';
-  }
-
-  themeStyleEl.textContent = css;
-}
-
-// ========== DIMENSION PANEL ==========
-function buildDimPanel() {
-  const container = document.getElementById('dimPanelContent');
-  container.innerHTML = '';
-
-  // Whole theme section
-  const wholeSection = document.createElement('div');
-  wholeSection.className = 'panel-section';
-  wholeSection.innerHTML = `
-    <div class="panel-section-header" onclick="toggleSection(this)">
-      <span>🎨 整体主题</span>
-      <span class="arrow">▼</span>
-    </div>
-    <div class="panel-section-body">
-      <div class="dim-item">
-        <select id="panelThemeSelect" class="dim-select" style="width:100%" onchange="switchWholeTheme(this.value)">
-          ${MANIFEST.themes.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
-        </select>
-      </div>
-      <div style="font-size:11px;color:#999;margin-top:4px">选择主题将重置所有单独设置</div>
-    </div>
-  `;
-  container.appendChild(wholeSection);
-
-  // Element dimensions section
-  const dimSection = document.createElement('div');
-  dimSection.className = 'panel-section';
-  dimSection.innerHTML = `
-    <div class="panel-section-header" onclick="toggleSection(this)">
-      <span>🔧 元素级风格</span>
-      <span class="arrow">▼</span>
-    </div>
-    <div class="panel-section-body" id="dimControls"></div>
-  `;
-  container.appendChild(dimSection);
-
-  const controls = document.getElementById('dimControls');
-  const dimThemesHtml = '<option value="">跟随整体</option>' + MANIFEST.themes.map(th => `<option value="${th.id}">${th.name}</option>`).join('');
-
-  MANIFEST.dimensions.forEach(dim => {
-    const div = document.createElement('div');
-    div.className = 'dim-item';
-    div.innerHTML = `
-      <span class="dim-label" title="${dim.id}">${dim.icon} ${dim.name}</span>
-      <select class="dim-select" data-dim="${dim.id}" onchange="switchDimension('${dim.id}', this.value)">
-        ${dimThemesHtml}
-      </select>
-    `;
-    controls.appendChild(div);
-  });
-
-  // Reset button
-  const resetDiv = document.createElement('div');
-  resetDiv.style.cssText = 'margin-top:12px;text-align:center';
-  resetDiv.innerHTML = `<button class="btn" onclick="resetAllDimensions()" style="font-size:12px;padding:4px 12px">↺ 重置所有单独设置</button>`;
-  controls.appendChild(resetDiv);
-}
-
-function toggleSection(header) {
-  header.classList.toggle('collapsed');
-}
-
-// ========== DIMENSION SWITCHING ==========
 function switchWholeTheme(themeName) {
-  state.mode = 'whole';
-  state.dimensions = {};
+  if (!THEMES[themeName]) return;
   applyTheme(themeName);
-
-  // Sync UI
   document.getElementById('themeSelect').value = themeName;
-  document.getElementById('panelThemeSelect').value = themeName;
-
-  // Reset all dimension selects
-  document.querySelectorAll('#dimControls .dim-select').forEach(s => s.value = '');
-  saveState();
-}
-
-function switchDimension(dimId, themeName) {
-  if (!themeName) {
-    delete state.dimensions[dimId];
-  } else {
-    state.dimensions[dimId] = themeName;
-  }
-
-  // Switch to mix mode if any dimension is overridden
-  const hasOverride = Object.keys(state.dimensions).length > 0;
-  state.mode = hasOverride ? 'mix' : 'whole';
-
-  if (state.mode === 'whole') {
-    applyTheme(state.currentTheme);
-  } else {
-    applyMixedTheme();
-  }
-  saveState();
-}
-
-function resetAllDimensions() {
-  state.dimensions = {};
-  state.mode = 'whole';
-  applyTheme(state.currentTheme);
-
-  document.querySelectorAll('#dimControls .dim-select').forEach(s => s.value = '');
   saveState();
 }
 
@@ -656,11 +510,6 @@ const CAPTION_PREFIX = /^(图|图示|图片来源|资料来源|数据来源|来�
 const NOTE_PREFIX = /^(注|说明|参考|来源|资料来源|数据来源|作者|编辑)[：:]/;
 const REF_TITLE_RE = /^(参考来源|参考资料|参考文献|references?)$/i;
 const H2_NUM_RE = /^\s*(\d+)\s*[.．、]\s*/;
-
-// 图片占位符开关（2026-11-12，借鉴 zhaotab）。默认关：不影响现有输出。
-let imgSlotOn = false;
-// 微信自家图床的图能直接粘贴过去，不该换成占位框。
-const WX_IMG_HOST = /^https?:\/\/(?:mmbiz\.qpic\.cn|mmbiz\.qlogo\.cn)\//i;
 
 function enhanceWechatHtml(html) {
   const doc = new DOMParser().parseFromString(
@@ -756,22 +605,6 @@ function enhanceWechatHtml(html) {
     list.remove();
   });
 
-  // ⑥ 图片占位符：公众号正文不保留外链图，把非微信图床的 <img> 换成占位框。
-  //    放在最后做，前面的图注识别仍然能按 <img> 找到位置。
-  //    用 DOMParser 建节点而不是拼字符串 —— alt 里的 < & 会被正确转义。
-  if (imgSlotOn) {
-    root.querySelectorAll('img').forEach(img => {
-      const src = img.getAttribute('src') || '';
-      if (WX_IMG_HOST.test(src)) return;
-      const alt = (img.getAttribute('alt') || '').trim();
-      const span = doc.createElement('span');
-      span.className = 'img-slot';
-      span.appendChild(doc.createTextNode(alt ? '📷 在这里插入图片：' + alt : '📷 在这里插入图片'));
-      span.appendChild(doc.createElement('br'));
-      span.appendChild(doc.createTextNode('粘贴到公众号后，用编辑器的「图片」按钮插入，再删掉这个框'));
-      img.parentNode.replaceChild(span, img);
-    });
-  }
 
   return root.innerHTML;
 }
@@ -1116,9 +949,7 @@ async function generateXhsPages() {
   const htmlContent = normalizeImageUrls(marked.parse(cleanMd));
 
   // Theme CSS
-  const themeCss = state.mode === 'whole'
-    ? (THEMES[state.currentTheme] || '')
-    : buildMixedCss();
+  const themeCss = THEMES[state.currentTheme] || '';
 
   const dims = getXhsDimensions();
   const { width, height } = dims;
@@ -1898,9 +1729,7 @@ function adaptToWechatNative(root, doc) {
 // ========== COPY HTML (v2: inline all styles + pseudo-elements) ==========
 function copyHtml() {
   const wenyan = document.getElementById('wenyan');
-  const themeCss = state.mode === 'whole'
-    ? (THEMES[state.currentTheme] || '')
-    : buildMixedCss();
+  const themeCss = THEMES[state.currentTheme] || '';
 
   // 1. Clone the wenyan element for manipulation (don't touch the live DOM)
   const clone = wenyan.cloneNode(true);
@@ -2157,18 +1986,13 @@ function copyHtml() {
       //   ① 标题：药丸型 h2 靠 display:table + margin auto 收缩并居中（zt-* 主题）
       //   ② 图片占位框：span 要 display:block 才吃得到上下 margin
       // 其余元素仍然**不**内联 display —— 全局内联会让正文文字重叠。
-      if (/^h[1-6]$/.test(tag) ||
-          (cloneEl.classList && cloneEl.classList.contains('img-slot'))) {
+      if (/^h[1-6]$/.test(tag)) {
         const d = computed.display;
-        const isSlot = cloneEl.classList && cloneEl.classList.contains('img-slot');
-        // 占位框是 <span>，浏览器默认 inline，必须显式写回 block 才吃得到上下 margin；
         // 标题默认就是 block，只在主题把它改成 table/inline-block 时才需要输出。
-        if (d && (isSlot || (d !== 'block' && d !== 'inline'))) s += 'display:' + d + ';';
-        // 🔴 display:table / inline-block 的「收缩并居中」靠的是 margin auto，
-        // 但 getComputedStyle 返回的是**已解析的 px 使用值**（如 27.75px）。
-        // 直接内联 = 固定水平外边距 ⇒ 换屏宽就偏，正是 §1.4 那类「居中不一致」。
-        // 所以水平分量强制写回 auto，纵向沿用解析值。
-        if (!isSlot && (d === 'table' || d === 'inline-block')) {
+        if (d && d !== 'block' && d !== 'inline') s += 'display:' + d + ';';
+        // display:table / inline-block 的「收缩并居中」靠的是 margin auto；
+        // computed margin 是固定 px，改用 auto 保持不同屏宽下居中。
+        if (d === 'table' || d === 'inline-block') {
           const mt = parseFloat(computed.marginTop) || 0;
           const mb = parseFloat(computed.marginBottom) || 0;
           s += 'margin:' + mt + 'px auto ' + mb + 'px;';
@@ -2360,7 +2184,6 @@ function buildUgreenBBCode() {
     if (node.nodeType !== 1) return '';
     const tag = node.tagName.toLowerCase();
     const cn = typeof node.className === 'string' ? node.className : '';
-    if (/\bimg-slot\b/.test(cn)) return '';   // 图片占位框不是真内容
     if (tag === 'script' || tag === 'style') return '';
     if (tag === 'br') return '\n';
     if (tag === 'hr') return '\n[hr]\n';
@@ -2599,12 +2422,11 @@ function injectPseudoElements(clone, themeCss) {
       else if (sel.includes('::after'))  { pseudoType = 'after';  realSel = sel.replace(/::after/g, ''); }
       if (!pseudoType) continue;
 
-      // Strip #wenyan prefix → query within clone
+      // Strip #wenyan prefix → query within clone. querySelectorAll excludes clone itself.
       realSel = realSel.replace(/#wenyan\s*/g, '').trim();
-      if (!realSel) realSel = '*';
 
       try {
-        const elements = clone.querySelectorAll(realSel);
+        const elements = realSel ? clone.querySelectorAll(realSel) : [clone];
         elements.forEach(el => {
           // Avoid duplicates
           if (el.querySelector('.pseudo-' + pseudoType)) return;
@@ -2679,21 +2501,7 @@ function injectPseudoElements(clone, themeCss) {
   }
 }
 
-function buildMixedCss() {
-  let css = '';
-  for (const dim of MANIFEST.dimensions) {
-    const sourceTheme = state.dimensions[dim.id] || 'default';
-    css += (DIM_CSS[dim.id]?.[sourceTheme] || '') + '\n';
-  }
-  return css;
-}
-
 // ========== STATE PERSISTENCE ==========
-function syncImgSlotBtn() {
-  const btn = document.getElementById('imgSlotBtn');
-  if (btn) btn.classList.toggle('active', !!state.imgSlot);
-}
-
 function syncWxNativeBtn() {
   const btn = document.getElementById('wxNativeBtn');
   if (btn) btn.classList.toggle('active', !!state.wxNative);
@@ -2713,9 +2521,6 @@ function saveState() {
   try {
     localStorage.setItem('wenyan-editor-state', JSON.stringify({
       theme: state.currentTheme,
-      dimensions: state.dimensions,
-      mode: state.mode,
-      imgSlot: state.imgSlot,
       wxNative: state.wxNative,
       codeScroll: state.codeScroll,
       codeScrollLines: state.codeScrollLines,
@@ -2730,20 +2535,6 @@ function loadState() {
       if (saved.theme) {
         state.currentTheme = saved.theme;
         document.getElementById('themeSelect').value = saved.theme;
-        document.getElementById('panelThemeSelect').value = saved.theme;
-      }
-      if (saved.dimensions) {
-        state.dimensions = saved.dimensions;
-        for (const [dimId, themeName] of Object.entries(saved.dimensions)) {
-          const sel = document.querySelector(`#dimControls .dim-select[data-dim="${dimId}"]`);
-          if (sel) sel.value = themeName;
-        }
-      }
-      if (saved.mode) state.mode = saved.mode;
-      if (typeof saved.imgSlot === 'boolean') {
-        state.imgSlot = saved.imgSlot;
-        imgSlotOn = saved.imgSlot;
-        syncImgSlotBtn();
       }
       if (typeof saved.wxNative === 'boolean') {
         state.wxNative = saved.wxNative;
@@ -2757,9 +2548,6 @@ function loadState() {
       }
       syncCodeScrollBtn();
       applyTheme(state.currentTheme);
-      if (state.mode === 'mix' && Object.keys(state.dimensions).length) {
-        applyMixedTheme();
-      }
     }
   } catch(e) {}
   // 无 saved 记录时也要按默认值（wxNative=true）点亮按钮
@@ -2879,28 +2667,11 @@ function setupEvents() {
     switchWholeTheme(e.target.value);
   });
 
-  // Toggle panel
-  document.getElementById('togglePanel').addEventListener('click', () => {
-    const panel = document.getElementById('rightPanel');
-    panel.classList.toggle('open');
-    const btn = document.getElementById('togglePanel');
-    btn.classList.toggle('active');
-  });
-
   // Copy button
   document.getElementById('copyBtn').addEventListener('click', copyHtml);
   // 绿联社区按钮（2026-11-24）：BBCode 保样式 / MD 源码
   document.getElementById('ugreenBbBtn').addEventListener('click', copyUgreenBBCode);
   document.getElementById('ugreenMdBtn').addEventListener('click', copyUgreenMarkdown);
-
-  // 图片占位符开关（2026-11-12）
-  document.getElementById('imgSlotBtn').addEventListener('click', () => {
-    state.imgSlot = !state.imgSlot;
-    imgSlotOn = state.imgSlot;
-    syncImgSlotBtn();
-    saveState();
-    renderMarkdown();
-  });
 
   // 微信原生样式开关（2026-11-19）：只影响 copyHtml 导出，不改预览主题
   document.getElementById('wxNativeBtn').addEventListener('click', () => {
