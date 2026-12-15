@@ -401,8 +401,14 @@ def build():
             for name, css in theme_css_js.items():
                 if name in CSS_AUTHORITATIVE or name.startswith(CSS_PREFIX_AUTHORITATIVE):
                     continue  # 以 CSS 文件为准（theme_css_js 里已是 CSS 原文）
-                # 其余主题：保留更长的现有条目（手写 > 自动抽取）
-                if name in existing_themes and len(existing_themes[name]) > len(css):
+                # 15 套手写主题以 themes.json 为唯一真源；不使用文件长度猜测真源。
+                JSON_AUTHORITATIVE = {
+                    "claude", "cli", "color-pop", "cyber", "default",
+                    "fireworks", "girl-pink", "grass", "lavender-purple",
+                    "macarons", "newyear", "parrotalk", "purple-yellow-pop",
+                    "sunrise", "winter",
+                }
+                if name in JSON_AUTHORITATIVE and name in existing_themes:
                     theme_css_js[name] = existing_themes[name]
             # Preserve themes that exist in file but not in CSS dir
             for name, css in existing_themes.items():
