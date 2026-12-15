@@ -2410,8 +2410,9 @@ function injectPseudoElements(clone, themeCss) {
       try {
         const elements = realSel ? clone.querySelectorAll(realSel) : [clone];
         elements.forEach(el => {
-          // Avoid duplicates
-          if (el.querySelector('.pseudo-' + pseudoType)) return;
+          // 只检查直接子节点；querySelector 会把后代元素的伪元素误认为当前节点已有伪元素。
+          if (Array.from(el.children).some(child =>
+            child.classList.contains('pseudo-' + pseudoType))) return;
 
           const contentVal = rule.style.getPropertyValue('content');
           if (!contentVal || contentVal === 'normal' || contentVal === 'none') return;
