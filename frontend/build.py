@@ -398,16 +398,16 @@ def build():
     if existing_themes_path.exists():
         try:
             existing_themes = json.loads(existing_themes_path.read_text(encoding='utf-8'))
+            # 15 套手写主题以 themes.json 为唯一真源；不使用文件长度猜测真源。
+            JSON_AUTHORITATIVE = {
+                "claude", "cli", "color-pop", "cyber", "default",
+                "fireworks", "girl-pink", "grass", "lavender-purple",
+                "macarons", "newyear", "parrotalk", "purple-yellow-pop",
+                "sunrise", "winter",
+            }
             for name, css in theme_css_js.items():
                 if name in CSS_AUTHORITATIVE or name.startswith(CSS_PREFIX_AUTHORITATIVE):
                     continue  # 以 CSS 文件为准（theme_css_js 里已是 CSS 原文）
-                # 15 套手写主题以 themes.json 为唯一真源；不使用文件长度猜测真源。
-                JSON_AUTHORITATIVE = {
-                    "claude", "cli", "color-pop", "cyber", "default",
-                    "fireworks", "girl-pink", "grass", "lavender-purple",
-                    "macarons", "newyear", "parrotalk", "purple-yellow-pop",
-                    "sunrise", "winter",
-                }
                 if name in JSON_AUTHORITATIVE and name in existing_themes:
                     theme_css_js[name] = existing_themes[name]
             # Preserve themes that exist in file but not in CSS dir
