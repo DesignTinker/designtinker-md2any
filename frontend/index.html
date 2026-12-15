@@ -2514,7 +2514,7 @@ function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem('wenyan-editor-state'));
     if (saved) {
-      if (saved.theme) {
+      if (saved.theme && THEMES[saved.theme]) {
         state.currentTheme = saved.theme;
         document.getElementById('themeSelect').value = saved.theme;
       }
