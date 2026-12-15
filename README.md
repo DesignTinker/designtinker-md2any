@@ -66,7 +66,9 @@ docker compose up -d
 docker compose up -d --build
 ```
 
-访问 <http://localhost:18888>（容器内监听 8080，映射到宿主 18888）。
+访问 <http://NAS地址:18888>（容器内监听 8080，映射到 NAS 的 18888）。
+
+更新 NAS 上的代码时，先在项目目录执行 `git pull`，再运行 `docker compose up -d --build`。由于 `frontend/` 与 `backend/` 是只读目录挂载，单独拉取新镜像不会覆盖 NAS 上这两份挂载目录。
 
 镜像：`ghcr.io/designtinker/designtinker-md2any:latest`
 
@@ -75,7 +77,7 @@ docker compose up -d --build
 
 ## 🎨 自定义主题
 
-编辑 `wenyan-data/custom_themes.json` 添加自定义主题配置。
+编辑 `wenyan-data/custom_themes.json` 添加自定义主题配置。绿联社区图片预传凭据保存在 `wenyan-data/ugreen.env`（容器内 `/app/data/ugreen.env`），只在 NAS 本地维护，**不要提交到 GitHub，也不要把 Cookie 发到聊天里**。
 
 ## 🔧 开发指南
 
