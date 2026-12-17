@@ -195,7 +195,7 @@
   先调论坛上传接口拿 `aid`，BBCode 改输出 `[attachimg]aid[/attachimg]`。
 - 🔴 **凭据落点（容器版）**：`/volume1/docker/designgeek-md2wechat/wenyan-data/ugreen.env`
   → 容器内 `/app/data/ugreen.env`，权限 `0600`。该目录是 NAS 上 compose 项目的可写卷，
-  **不在 git 仓库内**（仓库克隆目录名仍是历史值 `/volume1/docker/ai/repos/designgeek-md2wechat`，
+  **不在 git 仓库内**（仓库克隆目录 `/volume1/docker/ai/repos/designtinker-md2any`，
   仓库名 12-15 已改为 `Agent/designtinker-md2any`，目录名不影响 git 操作），
   也不进镜像；不经过 CodeBuddy，编辑器后端自己读。`.gitignore` 补 `wenyan-data/` 作防御。
   键：`UGREEN_COOKIE` / `UGREEN_FID` / `UGREEN_UA` / `UGREEN_UPLOAD_URL` / `UGREEN_UPLOAD_FIELDS`。
