@@ -314,8 +314,24 @@ def ugreen_status():
         return jsonify(result)
     try:
         hidden = _ugreen_hidden(UgreenSession(cfg), result['fid'] or '9')
-        result['logged_in'] = bool(hidden.get('formhash'))
-        result['message'] = '登录态有效' if result['logged_in'] else 'Cookie 可能已失效，或发帖页结构与预期不同'
+        required = set()
+        try:
+            field_tpl = json.loads(cfg.get('UGREEN_UPLOAD_FIELDS') or '{}')
+            required = {v for v in field_tpl.values()
+                        if isinstance(v, str) and v.startswith('@')}
+        except ValueError:
+            result['upload_ready'] = False
+            result['message'] = 'UGREEN_UPLOAD_FIELDS 不是合法 JSON'
+            return jsonify(result)
+        missing = [token for token in ('@formhash', '@uid', '@hash', '@posttime')
+                   if token in required and not hidden.get(token[1:])]
+        result['logged_in'] = bool(hidden.get('formhash')) and not missing
+        if result['logged_in']:
+            result['message'] = '登录态有效，上传动态字段齐全'
+        elif missing:
+            result['message'] = '发帖页缺少上传动态字段：' + ', '.join(missing)
+        else:
+            result['message'] = 'Cookie 可能已失效，或发帖页结构与预期不同'
     except Exception as e:
         # 不回显异常正文：可能夹带 URL / Cookie
         result['message'] = '无法访问发帖页（' + type(e).__name__ + '）'
@@ -341,6 +357,22 @@ def _ugreen_multipart(fields, file_name, file_bytes, content_type):
             chunks.append((str(value) + '\r\n').encode('utf-8'))
     chunks.append(('--' + boundary + '--\r\n').encode())
     return b''.join(chunks), 'multipart/form-data; boundary=' + boundary
+
+
+def _ugreen_extract_aid(raw):
+    """只接受明确的纯数字响应或 JSON aid 字段，不从错误页面猜测附件 ID。"""
+    text = raw.decode('utf-8', 'replace').strip() if isinstance(raw, bytes) else str(raw).strip()
+    if re.fullmatch(r'[1-9]\d{0,19}', text):
+        return text
+    try:
+        payload = json.loads(text)
+    except (ValueError, TypeError):
+        return ''
+    if not isinstance(payload, dict):
+        return ''
+    candidate = payload.get('aid') or payload.get('attachid')
+    value = str(candidate) if candidate is not None else ''
+    return value if re.fullmatch(r'[1-9]\d{0,19}', value) else ''
 
 
 @app.route('/api/ugreen/upload', methods=['POST'])
@@ -369,13 +401,19 @@ def ugreen_upload():
         req = urllib.request.Request(
             img_url, headers={'User-Agent': cfg.get('UGREEN_UA') or UGREEN_DEFAULT_UA})
         with urllib.request.urlopen(req, timeout=15) as r:
-            img_bytes = r.read()
-            content_type = r.headers.get('Content-Type', 'image/png').split(';')[0].strip()
+            img_bytes = r.read(20 * 1024 * 1024 + 1)
+            content_type = r.headers.get('Content-Type', 'image/png').split(';')[0].strip().lower()
+        if not img_bytes:
+            return jsonify({'success': False, 'error': '原图内容为空'}), 422
+        if len(img_bytes) > 20 * 1024 * 1024:
+            return jsonify({'success': False, 'error': '图片超过 20 MB，无法预传'}), 413
+        if not content_type.startswith('image/'):
+            return jsonify({'success': False, 'error': '原图地址返回的不是图片内容'}), 422
     except Exception as e:
         return jsonify({'success': False, 'error': '下载原图失败（' + type(e).__name__ + '）'}), 502
 
     ext_map = {'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif',
-               'image/webp': '.webp', 'image/bmp': '.bmp'}
+               'image/webp': '.webp', 'image/bmp': '.bmp', 'image/svg+xml': '.svg'}
     suffix = ext_map.get(content_type, '.png')
     file_name = 'designgeek_' + uuid.uuid4().hex[:8] + suffix
 
@@ -425,19 +463,12 @@ def ugreen_upload():
     except Exception as e:
         return jsonify({'success': False, 'error': '上传请求失败（' + type(e).__name__ + '）'}), 502
 
-    text = raw.decode('utf-8', 'replace').strip()
-    aid = text if re.fullmatch(r'\d+', text) else ''
+    aid = _ugreen_extract_aid(raw)
     if not aid:
-        try:
-            j = json.loads(text)
-            aid = str(j.get('aid') or j.get('attachid') or '')
-        except ValueError:
-            m = re.search(r'\b(\d{4,})\b', text)
-            aid = m.group(1) if m else ''
-    if not aid:
-        # 不回显响应正文：可能夹带会话信息
+        # 不再从任意响应文本中抓取数字，避免把错误页中的数字误判成附件 ID。
+        # 不回显响应正文：可能夹带会话信息。
         return jsonify({'success': False,
-                        'error': '上传请求已发出但未解析到 aid，请把这条响应格式发我核对'}), 502
+                        'error': '上传响应未返回有效附件 ID；请核对论坛上传响应格式'}), 502
     return jsonify({'success': True, 'aid': aid,
                     'tag': '[attachimg]' + aid + '[/attachimg]'})
 

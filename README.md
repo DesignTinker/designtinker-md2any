@@ -1,6 +1,6 @@
 # DesignTinker Editor · md2wechat
 
-微信公众号 Markdown 排版工具（品牌：**设计虱 DesignTinker**），支持 59 个主题 × 18 个维度的 CSS 混搭。
+微信公众号 Markdown 排版工具（品牌：**设计虱 DesignTinker**），提供 59 套完整主题，选择整体主题即可。
 **同一份源码同时提供「Windows 桌面端」和「Docker 容器」两种运行方式。**
 
 > 📐 **排版规范**：[微信公众平台编辑器插件开发规范](https://developers.weixin.qq.com/doc/service/guide/product/plugin_spec.html)
@@ -10,9 +10,7 @@
 ## ✨ 功能特色
 
 - **59 个主题**：涵盖文艺、科技、商务等多种风格（含移植自 zhaotab 的 35 套 `zt-*`）
-- **18 维度混搭**：字体、颜色、间距、边框等维度自由组合
 - **微信原生样式**（默认开）：代码块自动换成带行号、可左右滑动的公众号原生结构；宽表格加横向滚动，手机上拖得动。配色仍跟随所选主题，工具栏按钮可一键切回主题原样
-- **图片占位符**：外链图自动换成占位框，粘贴后手动插图
 - **手机预览模式**：实时模拟手机端阅读效果
 - **XHS 小红书分页**：支持小红书风格的内容分页展示
 - **绿联社区一键复制**：两个按钮——「绿联 BBCode」把主题样式转成 Discuz BBCode（保留颜色/字号/对齐/表格），「绿联 MD」复制原始 Markdown 源码；分别粘到绿联社区发帖的 BBCode / Markdown 模式，格式不再跑版
@@ -68,16 +66,17 @@ docker compose up -d
 docker compose up -d --build
 ```
 
-访问 <http://localhost:18888>（容器内监听 8080，映射到宿主 18888）。
+访问 <http://NAS地址:18888>（容器内监听 8080，映射到 NAS 的 18888）。
+
+更新 NAS 上的代码时，先在项目目录执行 `git pull`，再运行 `docker compose up -d --build`。由于 `frontend/` 与 `backend/` 是只读目录挂载，单独拉取新镜像不会覆盖 NAS 上这两份挂载目录。
 
 镜像：`ghcr.io/designtinker/designtinker-md2any:latest`
 
-> 容器是**薄镜像**：只打包 `backend/` + `frontend/`，主题与数据靠卷挂载，
-> 改主题 CSS **不需要重建镜像**。容器相关文件只有 `Dockerfile` + `docker-compose.yml`。
+> 容器是**薄镜像**：`frontend/`、`backend/` 通过只读目录挂载，`wenyan-data/` 持久化运行数据。容器主动访问外部网站（例如绿联社区上传接口）不要求 NAS 有公网 IP；若要从外网访问编辑器，则需要另行配置远程访问方式。
 
 ## 🎨 自定义主题
 
-编辑 `wenyan-data/custom_themes.json` 添加自定义主题配置。
+编辑 `wenyan-data/custom_themes.json` 添加自定义主题配置。绿联社区图片预传凭据保存在 `wenyan-data/ugreen.env`（容器内 `/app/data/ugreen.env`），只在 NAS 本地维护，**不要提交到 GitHub，也不要把 Cookie 发到聊天里**。
 
 ## 🔧 开发指南
 
@@ -88,9 +87,8 @@ cd frontend
 python build.py           # 从 CSS 源文件更新 themes.json / dimensions.json / manifest.json
 ```
 
-> ⚠️ **主题「双源」陷阱**：`build.py` 只保留「比 CSS 文件更长」的 themes.json 条目。
-> 15 个主题的真源是 `frontend/themes.json`，另 4 个（dark-green / notebook-blue /
-> notebook-purple / ugreen）的真源是 `backend/static/css/themes/*.css`。
+> ⚠️ **主题「双源」规则**：`build.py` 使用明确的真源名单合并主题，不再用文件长度猜测。
+> 15 个主题的真源是 `frontend/themes.json`；dark-green / notebook-blue / notebook-purple / ugreen，以及 `wedraft-*` / `zt-*` 主题以 `backend/static/css/themes/*.css` 为真源。
 > 改配色前先确认，否则会被 `build.py` 冲掉。详见 `AGENTS.md`。
 
 ### 提交约定
