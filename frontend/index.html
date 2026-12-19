@@ -476,9 +476,13 @@ function applyTheme(themeName) {
 
 function switchWholeTheme(themeName) {
   if (!THEMES[themeName]) return;
+  const prevTheme = state.currentTheme;
   applyTheme(themeName);
   document.getElementById('themeSelect').value = themeName;
   saveState();
+  if (prevTheme !== themeName && (prevTheme === 'ugreen-part' || themeName === 'ugreen-part')) {
+    renderMarkdown();
+  }
 }
 
 // ========== MARKDOWN RENDERING ==========
@@ -532,39 +536,98 @@ function enhanceWechatHtml(html) {
     if (NOTE_PREFIX.test(p.textContent.trim())) p.className = 'note';
   });
 
-  // ④ 章节自动编号：只处理**原本就带数字前缀**的 h2，不凭空加编号。
-  //    剥离在文本节点层做，保留行内 <strong>/<a>。
-  root.querySelectorAll('h2').forEach(h => {
-    const m = h.textContent.match(H2_NUM_RE);
-    if (!m) return;
-    let left = m[0].length;
-    const walker = doc.createTreeWalker(h, NodeFilter.SHOW_TEXT);
-    while (left > 0) {
-      const node = walker.nextNode();
-      if (!node) break;
-      if (node.nodeValue.length <= left) {
-        left -= node.nodeValue.length;
-        node.nodeValue = '';
-      } else {
-        node.nodeValue = node.nodeValue.slice(left);
-        left = 0;
+  // ④ 章节自动编号：
+  //    · ugreen-part 主题：把非参考来源的 h2 转成双栏章节编号卡片（01/PART | 标题/TOPIC OVERVIEW）
+  //      支持 `## 标题`（自动编号）、`## 06 标题` / `## 06. 标题`（指定编号）、`## 标题 | 副标`（自定义英文副标）
+  //    · 其他主题：只处理**原本就带数字前缀**的 h2，不凭空加编号。
+  //      剥离在文本节点层做，保留行内 <strong>/<a>。
+  if (state.currentTheme === 'ugreen-part') {
+    let partSeq = 0;
+    root.querySelectorAll('h2').forEach(h => {
+      const rawText = (h.textContent || '').trim();
+      if (!rawText || REF_TITLE_RE.test(rawText)) return;
+      partSeq += 1;
+
+      let numText = String(partSeq).padStart(2, '0');
+      let rest = rawText;
+      const numMatch = rawText.match(/^\s*(\d+)\s*(?:[.．、]\s*|\s+)/);
+      if (numMatch) {
+        const parsedNum = parseInt(numMatch[1], 10);
+        if (!isNaN(parsedNum)) {
+          numText = String(parsedNum).padStart(2, '0');
+          partSeq = parsedNum;
+        }
+        rest = rawText.slice(numMatch[0].length).trim();
       }
-    }
-    const num = doc.createElement('span');
-    num.className = 'sec-num';
-    num.textContent = String(parseInt(m[1], 10)).padStart(2, '0');
-    const body = doc.createElement('span');
-    body.className = 'sec-text';
-    while (h.firstChild) body.appendChild(h.firstChild);
-    h.appendChild(num);
-    h.appendChild(body);
-    h.classList.add('is-numbered');
-  });
+
+      let titleText = rest;
+      let subText = 'TOPIC OVERVIEW';
+      const sepMatch = rest.match(/^(.*?)\s*[|｜]\s*(.+)$/);
+      if (sepMatch && sepMatch[1].trim()) {
+        titleText = sepMatch[1].trim();
+        subText = sepMatch[2].trim().toUpperCase();
+      }
+
+      const left = doc.createElement('span');
+      left.className = 'part-h2-left';
+      const numEl = doc.createElement('span');
+      numEl.className = 'part-h2-num';
+      numEl.textContent = numText;
+      const labelEl = doc.createElement('span');
+      labelEl.className = 'part-h2-label';
+      labelEl.textContent = 'PART';
+      left.appendChild(numEl);
+      left.appendChild(labelEl);
+
+      const right = doc.createElement('span');
+      right.className = 'part-h2-right';
+      const titleEl = doc.createElement('span');
+      titleEl.className = 'part-h2-title';
+      titleEl.textContent = titleText;
+      const subEl = doc.createElement('span');
+      subEl.className = 'part-h2-sub';
+      subEl.textContent = subText;
+      right.appendChild(titleEl);
+      right.appendChild(subEl);
+
+      h.textContent = '';
+      h.appendChild(left);
+      h.appendChild(right);
+      h.classList.add('part-h2');
+    });
+  } else {
+    root.querySelectorAll('h2').forEach(h => {
+      const m = h.textContent.match(H2_NUM_RE);
+      if (!m) return;
+      let left = m[0].length;
+      const walker = doc.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+      while (left > 0) {
+        const node = walker.nextNode();
+        if (!node) break;
+        if (node.nodeValue.length <= left) {
+          left -= node.nodeValue.length;
+          node.nodeValue = '';
+        } else {
+          node.nodeValue = node.nodeValue.slice(left);
+          left = 0;
+        }
+      }
+      const num = doc.createElement('span');
+      num.className = 'sec-num';
+      num.textContent = String(parseInt(m[1], 10)).padStart(2, '0');
+      const body = doc.createElement('span');
+      body.className = 'sec-text';
+      while (h.firstChild) body.appendChild(h.firstChild);
+      h.appendChild(num);
+      h.appendChild(body);
+      h.classList.add('is-numbered');
+    });
+  }
 
   // ⑤ 参考来源：标题匹配 + 紧邻一个列表 → 包成 .references，逐条加编号。
   //    原 h2 由 .ref-title 取代，避免标题出现两次。
   root.querySelectorAll('h2').forEach(h => {
-    const title = ((h.querySelector('.sec-text') || h).textContent || '').trim();
+    const title = ((h.querySelector('.part-h2-title') || h.querySelector('.sec-text') || h).textContent || '').trim();
     if (!REF_TITLE_RE.test(title)) return;
     const list = h.nextElementSibling;
     if (!list || (list.tagName !== 'UL' && list.tagName !== 'OL')) return;
@@ -1916,6 +1979,7 @@ function copyHtml() {
       // 药丸型标题的水平 margin 必须写 auto（见下方 display 分支），
       // 这里先把计算值跳过，避免同一属性出现两条声明。
       const headingAutoMargin = /^h[1-6]$/.test(tag) &&
+        !cloneEl.classList.contains('part-h2') &&
         (computed.display === 'table' || computed.display === 'inline-block');
       let s = sanitizeKeptStyle(cloneEl.getAttribute('style') || '', tag);
       if (s && !s.endsWith(';')) s += ';';
@@ -1974,11 +2038,26 @@ function copyHtml() {
         if (d && d !== 'block' && d !== 'inline') s += 'display:' + d + ';';
         // display:table / inline-block 的「收缩并居中」靠的是 margin auto；
         // computed margin 是固定 px，改用 auto 保持不同屏宽下居中。
-        if (d === 'table' || d === 'inline-block') {
+        if (!cloneEl.classList.contains('part-h2') && (d === 'table' || d === 'inline-block')) {
           const mt = parseFloat(computed.marginTop) || 0;
           const mb = parseFloat(computed.marginBottom) || 0;
           s += 'margin:' + mt + 'px auto ' + mb + 'px;';
         }
+      }
+      // ugreen-part 双栏章节标题内部 span：保留 table-cell / block / 行高 / 不换行
+      if (cloneEl.classList && (
+        cloneEl.classList.contains('part-h2-left') ||
+        cloneEl.classList.contains('part-h2-right') ||
+        cloneEl.classList.contains('part-h2-num') ||
+        cloneEl.classList.contains('part-h2-label') ||
+        cloneEl.classList.contains('part-h2-title') ||
+        cloneEl.classList.contains('part-h2-sub')
+      )) {
+        const pd = computed.display;
+        if (pd && pd !== 'inline') s += 'display:' + pd + ';';
+        const plh = lhValue(computed);
+        if (plh && plh !== 'normal') s += 'line-height:' + plh + ';';
+        if (cloneEl.classList.contains('part-h2-left')) s += 'white-space:nowrap;';
       }
       if (LH_TAGS.has(tag)) {
         const v = lhValue(computed);
