@@ -767,6 +767,9 @@ function renderMarkdown() {
   // 长代码块滚动框（2026-12-07）：超过 N 行的代码块套限高可上下滚动的容器
   htmlContent = applyCodeScrollBox(htmlContent);
 
+  // 预览安全清洗：避免导入不可信 Markdown 时执行脚本或内联事件
+  htmlContent = sanitizeWechatHtml(htmlContent);
+
   preview.innerHTML = htmlContent;
 
   // Update char count
@@ -958,6 +961,14 @@ function getXhsDimensions() {
   return XHS_DIMENSIONS[ratio] || XHS_DIMENSIONS['3:4'];
 }
 
+function escapeHtmlAttr(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function normalizeImageUrls(html) {
   // For URLs with ! suffix (like xxx.png!2.webp), strip for preview but store original in data-orig-url
   let result = html.replace(
@@ -965,15 +976,15 @@ function normalizeImageUrls(html) {
     (match, baseUrl, suffix) => {
       const fullOrigUrl = baseUrl + '!' + suffix;
       if (/^https?:\/\//i.test(baseUrl)) {
-        return `src="/api/proxy-image?url=${encodeURIComponent(baseUrl)}" data-orig-url="${fullOrigUrl}"`;
+        return `src="/api/proxy-image?url=${encodeURIComponent(baseUrl)}" data-orig-url="${escapeHtmlAttr(fullOrigUrl)}"`;
       }
-      return `src="${baseUrl}" data-orig-url="${fullOrigUrl}"`;
+      return `src="${escapeHtmlAttr(baseUrl)}" data-orig-url="${escapeHtmlAttr(fullOrigUrl)}"`;
     }
   );
-// Proxy remaining external URLs (those without ! suffix)
+  // Proxy remaining external URLs (those without ! suffix)
   result = result.replace(
     /src="(https?:\/\/[^\"]+\.(?:png|jpg|jpeg|gif|webp|bmp|svg))"/gi,
-    (match, url) => `src="/api/proxy-image?url=${encodeURIComponent(url)}" data-orig-url="${url}"`
+    (match, url) => `src="/api/proxy-image?url=${encodeURIComponent(url)}" data-orig-url="${escapeHtmlAttr(url)}"`
   );
   return result;
 }
@@ -991,7 +1002,7 @@ async function generateXhsPages() {
 
   // Parse markdown → HTML
   const { content: cleanMd } = parseFrontMatter(md);
-  const htmlContent = normalizeImageUrls(marked.parse(cleanMd));
+  const htmlContent = sanitizeWechatHtml(normalizeImageUrls(marked.parse(cleanMd)));
 
   // Theme CSS
   const themeCss = THEMES[state.currentTheme] || '';

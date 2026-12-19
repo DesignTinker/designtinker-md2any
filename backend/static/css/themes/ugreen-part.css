@@ -33,7 +33,7 @@
 /* ===== 一级标题 - 大号灰色编号 (01 02 03...) ===== */
 #wenyan h1 {
     font-size: 48px;
-    color: #d7ddd6;
+    color: #6e776f;
     font-weight: 400;
     letter-spacing: -3px;
     margin-top: 1.8em;
@@ -89,7 +89,7 @@
     display: table-cell;
     vertical-align: middle;
     padding-left: 14px;
-    border-left: 1.5px solid #cfd6cf;
+    border-left: 1px solid #cfd6cf;
     text-align: left;
 }
 
